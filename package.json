@@ -1,10 +1,27 @@
 {
   "name": "shortsguard",
-  "version": "0.1.0",
-  "description": "Check and reposition ASS subtitles for vertical videos while preserving text and timing.",
+  "version": "0.2.0",
+  "description": "Check and fix ASS subtitle positions before rendering vertical videos with FFmpeg. Preserve text and timing.",
+  "keywords": [
+    "ass-subtitles",
+    "subtitles",
+    "captions",
+    "ffmpeg",
+    "libass",
+    "vertical-video",
+    "safe-zone",
+    "video-automation",
+    "youtube-shorts",
+    "instagram-reels",
+    "tiktok",
+    "cli"
+  ],
+  "homepage": "https://github.com/paikjiman/shortsguard#readme",
+  "bugs": "https://github.com/paikjiman/shortsguard/issues",
   "type": "module",
+  "exports": "./src/index.js",
   "bin": {
-    "shortsguard": "./bin/shortsguard.js"
+    "shortsguard": "bin/shortsguard.js"
   },
   "scripts": {
     "test": "node --test",
@@ -16,11 +33,13 @@
   "files": [
     "bin/shortsguard.js",
     "src/ass.js",
+    "src/index.js",
     "src/layout.js",
     "examples/vertical.ass",
     "examples/comparison.png",
     "scripts/render-check.js",
     "test/cli.test.js",
+    "test/api.test.js",
     "test/layout.test.js",
     "CONTRIBUTING.md"
   ],
@@ -28,6 +47,5 @@
     "type": "git",
     "url": "git+https://github.com/paikjiman/shortsguard.git"
   },
-  "license": "MIT",
-  "private": true
+  "license": "MIT"
 }

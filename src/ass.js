@@ -3,18 +3,22 @@ const eventFields = 'Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,T
 
 function readStyle(value, line) {
   const fields = value.split(',').map(field => field.trim());
-  const numeric = [2, 12, 14, 16, 17, 18, 21];
+  const numeric = [2, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21];
   if (fields.length !== 23 || !fields[0] || numeric.some(index => !/^-?\d+(?:\.\d*)?$/.test(fields[index]))) {
     throw Error(`Line ${line} has an invalid V4+ style.`);
   }
   return {
     name: fields[0],
     size: Number(fields[2]),
+    scaleX: Number(fields[11]),
     scale: Number(fields[12]),
+    spacing: Number(fields[13]),
     angle: Number(fields[14]),
     outline: Number(fields[16]),
     shadow: Number(fields[17]),
     alignment: Number(fields[18]),
+    left: Number(fields[19]),
+    right: Number(fields[20]),
     margin: Number(fields[21])
   };
 }
@@ -34,7 +38,8 @@ function readDialogue(row, line) {
   if (!/^\d+$/.test(fields[0]) || !fields[3]) throw Error(`Line ${line} needs a numeric layer and style.`);
   return {
     line, layer: fields[0], start: fields[1], end: fields[2], style: fields[3],
-    margin: fields[7], marginOffset, effect: fields[8], text: row.slice(start), textOffset: start
+    left: fields[5], right: fields[6], margin: fields[7], marginOffset,
+    effect: fields[8], text: row.slice(start), textOffset: start
   };
 }
 

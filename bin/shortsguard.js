@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { inspectAss } from '../src/layout.js';
+import { inspect } from '../src/layout.js';
 
-const help = `ShortsGuard • check the lower edge of portrait ASS captions
+const help = `ShortsGuard • check portrait ASS captions before rendering
 
   shortsguard check FILE.ass [MORE.ass ...] [options]
   shortsguard fix FILE.ass -o NEW.ass [options]
 
-  --bottom PERCENT   Reserve the bottom of the frame (default 25)
+  --platform NAME    generic, youtube-shorts, tiktok or instagram-reels
+  --bottom PERCENT   Override the lower band (generic: 25)
+  --right PERCENT    Override the right rail (generic: 0/off; manual review only)
   --min-ms NUMBER    Minimum caption duration in milliseconds (default 300)
   --style NAME       Select an exact style instead of the defaults. Repeatable.
+  --all-styles       Include every dialogue style, even titles
   --layer NUMBER     Only process a specific layer
   --json             Print a JSON report without subtitle text
   -o, --out FILE     Write to a new file, never overwrite
@@ -36,6 +39,12 @@ function printReport(report) {
   }
   const { file, checked, skipped, limit, height, findings, output } = report;
   console.log(`${file} • ${checked} checked, ${skipped} skipped, ${findings.length} findings • bottom limit ${limit}/${height}`);
+  if (report.right) console.log(`  Right limit ${report.rightLimit}/${report.width} (estimated).`);
+  if (skipped) {
+    const names = report.styles.filter(style => style.total > style.checked).map(style => style.name);
+    console.log(`  Partial check. Skipped dialogue in: ${names.join(', ')}.`);
+    if (report.incomplete) console.log('  Choose --style NAME or --all-styles before fixing.');
+  }
   for (const issue of findings) {
     const description = issue.fixable
       ? `estimated bottom ${issue.estimatedBottom}, ${issue.field} ${issue.from} -> ${issue.to}`
@@ -43,21 +52,17 @@ function printReport(report) {
     console.log(`  line ${issue.line} [${issue.start} - ${issue.end}] ${issue.style} ${issue.code}: ${description}`);
   }
   if (output) console.log(`  Wrote ${output} and verified the corrected layout.`);
-  if (output === null) console.log('  No file written. Resolve the manual findings first.');
+  if (output === null) console.log('  No file written. Review findings and style selection first.');
 }
 
 async function runFile(file, settings, out) {
   const bytes = await readFile(file);
   const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-  const { report, corrected } = inspectAss(text, settings);
+  const { report, corrected } = inspect(text, { ...settings, autoFix: out !== undefined });
   const result = { file, ...report };
   if (out !== undefined) {
     result.output = null;
     if (corrected !== null) {
-      const verified = inspectAss(corrected, settings);
-      if (verified.report.findings.length || verified.corrected !== corrected) {
-        throw Error('Correction did not pass a second inspection. No output written.');
-      }
       try {
         await writeFile(out, corrected, { flag: 'wx' });
       } catch (error) {
@@ -78,7 +83,10 @@ async function main() {
       version: { type: 'boolean', short: 'v' },
       out: { type: 'string', short: 'o' },
       json: { type: 'boolean' },
+      platform: { type: 'string' },
+      right: { type: 'string' },
       style: { type: 'string', multiple: true },
+      'all-styles': { type: 'boolean' },
       layer: { type: 'string' },
       bottom: { type: 'string' },
       'min-ms': { type: 'string' }
@@ -98,8 +106,11 @@ async function main() {
   }
   if (command === 'check' && values.out !== undefined) throw Error('check is read-only. Use fix with -o.');
   if (values.style?.some(name => !name.trim())) throw Error('Style names cannot be empty.');
+  if (values.style && values['all-styles']) throw Error('Choose --style or --all-styles, not both.');
   const settings = {
-    styles: values.style,
+    styles: values['all-styles'] ? 'all' : values.style,
+    platform: values.platform,
+    right: numeric(values.right, '--right', false),
     layer: numeric(values.layer, '--layer', true),
     bottom: numeric(values.bottom, '--bottom', false),
     minMs: numeric(values['min-ms'], '--min-ms', true)
@@ -110,7 +121,7 @@ async function main() {
     try {
       const result = await runFile(file, settings, values.out);
       results.push(result);
-      if (result.findings.length && !result.output) status = Math.max(1, status);
+      if (result.incomplete || (result.findings.length && !result.output)) status = Math.max(1, status);
     } catch (error) {
       results.push({ file, error: error.message });
       status = 2;

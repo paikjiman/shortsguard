@@ -1,0 +1,26 @@
+name: ShortsGuard
+description: Check portrait ASS subtitle positions before rendering vertical videos.
+inputs:
+  input:
+    description: One workspace-relative ASS file or glob, using forward slashes.
+    required: true
+  platform:
+    description: Preset name (generic, youtube-shorts, tiktok or instagram-reels).
+    default: generic
+  bottom:
+    description: Override the lower band as a percentage.
+  right:
+    description: Override the right rail as a percentage. Zero disables it.
+  min-ms:
+    description: Minimum event duration in milliseconds.
+    default: '300'
+outputs:
+  files:
+    description: Number of successfully inspected files.
+  checked:
+    description: Number of dialogue events checked.
+  findings:
+    description: Number of findings across all checked files.
+runs:
+  using: node24
+  main: action/check.js

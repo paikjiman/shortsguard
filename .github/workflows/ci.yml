@@ -29,6 +29,15 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: npm test
+      - name: Prepare a checked ASS file
+        if: matrix.node == 24
+        run: node bin/shortsguard.js fix examples/vertical.ass -o checked.ass
+      - name: Run the local ShortsGuard action
+        if: matrix.node == 24
+        uses: ./
+        with:
+          input: checked.ass
+          platform: youtube-shorts
       - name: Compare rendered captions
         if: runner.os == 'Linux' && matrix.node == 24
         run: |

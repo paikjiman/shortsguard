@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; worker-src blob:; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Check and fix vertical ASS subtitle positions before rendering with FFmpeg. Try the sample or inspect a local file, entirely in your browser.">
+  <title>ShortsGuard — ASS subtitle safe zone checker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%235939dd' rx='11'/%3E%3Cpath d='M10 12h20v8q0 8-10 12Q10 28 10 20z' fill='white'/%3E%3Cpath d='M15 18h10m-10 5h6' stroke='%235939dd' stroke-width='3'/%3E%3C/svg%3E">
+  <style>{{styles}}</style>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  </svg>
+  <header>
+    <nav aria-label="Main" class="wrap">
+      <div class="brand">
+        <svg width="38" height="40" viewBox="0 0 38 40" aria-hidden="true">
+          <path fill="#6043e5" d="M19 1 36 7v12q0 12-17 20Q2 31 2 19V7Z"/>
+          <path d="M11 15h16m-16 7h10" stroke="white" stroke-linecap="round" stroke-width="3.7"/>
+        </svg>
+        ShortsGuard
+      </div>
+      <button id="help" class="plain">How it works</button>
+      <a class="github" href="https://github.com/paikjiman/shortsguard" target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.23c-3.2.69-3.88-1.36-3.88-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.75 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.59.23 2.76.11 3.05.73.8 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.13v3.24c0 .31.2.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></svg>
+        GitHub
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>
+      </a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="studio">
+      <section class="tool" aria-labelledby="title">
+        <h1 id="title">Keep captions<br><span>in view.</span></h1>
+        <p class="intro">Check and fix ASS subtitles that sit too low in vertical videos, before you render.</p>
+        <input hidden type="file" id="file" accept=".ass" aria-label="Choose ASS file">
+        <div id="drop" class="panel">
+          <svg class="upload" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M11 7h16l9 9v23a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3Z" fill="#eee9ff"/>
+            <path d="M27 7v9h9M16 22h11m-11 6h7"/>
+            <circle cx="35" cy="35" r="11" fill="#6244e9" stroke="white"/>
+            <path d="M35 40V30m-4 4 4-4 4 4" stroke="white"/>
+          </svg>
+          <h2>Drop your .ass file here</h2>
+          <p>Portrait ASS v4+ · UTF-8 · Up to 2 MiB</p>
+          <div class="actions">
+            <button id="choose" class="primary">Choose file</button>
+            <button id="sample" class="secondary">Try sample <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <section id="result" class="panel" aria-label="Check results" hidden>
+          <div class="file-row"><strong id="filename"></strong><button id="reset" aria-label="Remove file" class="plain"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
+          <h2 id="summary" tabindex="-1">Check results</h2>
+          <p id="stats"></p>
+          <fieldset id="styles" hidden>
+            <legend>Styles to check</legend>
+            <div id="style-list"></div>
+            <p id="style-note"></p>
+          </fieldset>
+          <ul id="findings"></ul>
+          <label id="duration"><input type="checkbox" id="short"> Allow short highlights under 300 ms</label>
+          <a id="download" class="primary" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Download fixed .ass</a>
+          <button id="again" class="secondary">Check another file</button>
+        </section>
+        <div id="status" role="status" class="sr-only"></div>
+        <p class="privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg> Files stay in your browser. Nothing is uploaded.</p>
+      </section>
+      <section class="preview" aria-label="Estimated subtitle positions">
+        <div class="picker" id="picker" hidden>
+          <label for="cue">Preview</label>
+          <select id="cue"></select>
+        </div>
+        <div class="screens" aria-hidden="true">
+          <div class="screen before">
+            <div class="tag"><span id="indicator">!</span> Before</div>
+            <div class="band"></div>
+            <div class="rail"></div>
+            <div class="caption">Look down,<br>there's a tiny crab!</div>
+          </div>
+          <div class="screen after">
+            <div class="tag"><span id="outcome">✓</span><b id="after-label">After</b></div>
+            <div class="band"></div>
+            <div class="rail"></div>
+            <div class="caption">Look down,<br>there's a tiny crab!</div>
+          </div>
+        </div>
+        <p id="illustration">Sample illustration · Estimated positions</p>
+        <div class="picker">
+          <label for="platform">Layout preset</label>
+          <select id="platform">
+            <option value="generic">Generic</option>
+            <option value="youtube-shorts">YouTube Shorts</option>
+            <option value="tiktok">TikTok</option>
+            <option value="instagram-reels">Instagram Reels</option>
+            <option value="" disabled>Custom</option>
+          </select>
+        </div>
+        <div class="adjustments">
+          <div class="setting">
+            <label for="bottom">Bottom zone</label>
+            <output id="percent" for="bottom">25%</output>
+            <input type="range" id="bottom" min="0" max="40" value="25" aria-describedby="preset-note">
+          </div>
+          <div class="setting">
+            <label for="right">Right rail</label>
+            <output id="rail-percent" for="right">0%</output>
+            <input type="range" id="right" min="0" max="30" value="0" aria-describedby="preset-note">
+          </div>
+        </div>
+        <p id="preset-note">Editable estimates, not official platform limits. Right overlaps need manual review.</p>
+      </section>
+    </div>
+    <section class="cli" aria-label="Command line">
+      <h2><svg class="icon" aria-hidden="true"><use href="#terminal"/></svg> CLI · v{{version}}</h2>
+      <div class="command">
+        <code id="command">npx "github:paikjiman/shortsguard#v{{version}}" check captions.ass --all-styles --platform youtube-shorts</code>
+        <button class="plain" id="copy-command" title="Copy command" aria-label="Copy command"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg></button>
+      </div>
+    </section>
+  </main>
+  <dialog aria-labelledby="guide">
+    <button id="dismiss" class="plain" aria-label="Close instructions"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+    <h2 id="guide">How it works</h2>
+    <p>Choose a portrait ASS v4+ file, or try the three-caption sample. Pick a line to see its actual text and estimated placement on the illustration. This is not a video or font-accurate render.</p>
+    <p>All dialogue styles are checked initially. Deselect titles or graphics you want left alone. A partial check does not cover those styles or possible collisions with them.</p>
+    <p>Pick a starting preset or adjust the bottom and right bands. These are editing choices, not platform guarantees. Set the right band to 0% to turn off width estimates.</p>
+    <p>The checker estimates vertical positions. It adjusts static <code>\pos</code> Y coordinates or bottom margins, never text or timing. It offers a separate copy only after a second check passes.</p>
+    <p>Fix right-side overlaps in your editor. Preview the final render to check font metrics, wrapping and the actual player controls. Use the CLI for layer selection or batch checks.</p>
+    <a href="https://github.com/paikjiman/shortsguard#use-your-own-captions" target="_blank" rel="noopener noreferrer">Read the CLI guide ↗</a>
+  </dialog>
+  <script id="example" type="application/json">{{sample}}</script>
+  <script id="engine" type="text/plain">{{engine}}</script>
+  <script>{{app}}</script>
+</body>
+</html>

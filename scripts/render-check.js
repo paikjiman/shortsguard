@@ -54,6 +54,26 @@ function bounds(frame, width) {
   return { top: Math.floor(first / width), bottom: Math.floor(last / width) };
 }
 
+async function checkRightEdge() {
+  const width = 1080;
+  for (const anchor of [540, 950]) {
+    const source = sample.replace('\\pos(540,1650)', `\\pos(${anchor},1100)`)
+      .replace("Look down,\\Nthere's a tiny crab!", 'Test');
+    const { report } = inspectAss(source, { platform: 'youtube-shorts' });
+    const flagged = report.findings.some(issue => issue.code === 'right-overlap' && issue.line === 14);
+    await writeFile(join(directory, filenames[0]), source);
+    const [frame] = frames(filenames[0], width, 1920);
+    let edge = -1;
+    for (let index = 0; index < frame.length; index++) {
+      if (frame[index] > 32) edge = Math.max(edge, index % width);
+    }
+    assert(edge >= 0, 'No visible caption');
+    assert.equal(flagged, anchor === 950);
+    assert.equal(flagged, edge >= report.rightLimit);
+    console.log(`1080x1920 anchor ${anchor}: rendered rightmost pixel ${edge}, limit ${report.rightLimit}`);
+  }
+}
+
 try {
   for (const width of [1080, 720]) {
     const height = width * 16 / 9;
@@ -79,6 +99,7 @@ try {
     }
     if (width === 1080 && previewPath) await preview(source, corrected, report.limit);
   }
+  await checkRightEdge();
 } finally {
   for (const file of filenames) {
     await unlink(join(directory, file)).catch(error => {

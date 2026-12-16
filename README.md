@@ -1,12 +1,31 @@
 # ShortsGuard
 
-Check an existing **ASS subtitle file** before burning it into a vertical video. Find captions that may sit behind the player controls, then write a separate copy with only their vertical placement changed. No uploads, video decoding, or runtime dependencies.
+[![CI](https://github.com/paikjiman/shortsguard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/paikjiman/shortsguard/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/paikjiman/shortsguard)](https://github.com/paikjiman/shortsguard/releases/latest)
+[![MIT license](https://img.shields.io/badge/license-MIT-6552d5)](LICENSE)
+
+**Catch low captions before you render a vertical video.** ShortsGuard checks existing ASS subtitles for Shorts, Reels and TikTok workflows. It can move a static `\pos` or adjust an inherited bottom margin without changing text, timing or horizontal positions. No uploads, video decoding or runtime dependencies.
+
+[Open the browser checker](https://paikjiman.github.io/shortsguard/) · [Watch the demo](examples/demo.gif) · [Run the sample](#try-the-sample) · [CLI options](#use-your-own-captions) · [JavaScript](#javascript-api) · [GitHub Action](#github-action)
+
+**No installation needed:** open the checker and click **Try sample**. Two of the three captions sit too low. Download the corrected copy and check it again, or [run the checker offline](#try-the-offline-browser-demo).
+
+## Run without cloning
+
+With Node.js 22+, npm and Git, run the [GitHub release](https://github.com/paikjiman/shortsguard/releases/tag/v0.2.0) against a portrait `.ass` file. On Windows, use `npx.cmd` if PowerShell blocks `npx.ps1`.
+
+```sh
+npx "github:paikjiman/shortsguard#v0.2.0" check captions.ass --all-styles --platform youtube-shorts
+npx "github:paikjiman/shortsguard#v0.2.0" fix captions.ass --all-styles --platform youtube-shorts -o raised.ass
+```
+
+`check` returns `1` when it finds issues. `fix` writes a **new file** only if the whole selection passes reinspection. For a manual finding, review the flagged lines instead. These commands use the GitHub tag, not the npm registry.
 
 ![Before and after: the first caption in the example moves above the lower quarter of the frame](examples/comparison.png)
 
 The image shows a crop of the same cue rendered twice. The shaded band is a configurable editing rule, **not** a guarantee about any particular app or phone.
 
-## Try it locally
+## Try the sample
 
 Use Node.js 22 or newer. Run these commands from the repository root; no install step is needed.
 
@@ -26,32 +45,107 @@ The first check deliberately exits with code `1`. It reports two placements to r
 
 `fix` rechecks the proposed copy before writing. The last check should report zero findings. The output must be a **new** path, even when running the example again.
 
+### Run before FFmpeg
+
+From the checkout, use `fix` as a gate before burning subtitles into a portrait video. In a POSIX shell or PowerShell 7+, `&&` skips the render if the correction fails. Use a fresh output path for each run.
+
+```sh
+node bin/shortsguard.js fix captions.ass -o raised.ass && ffmpeg -n -i input.mp4 -vf "ass=raised.ass" -c:a copy output.mp4
+```
+
+This step needs an FFmpeg build with the `ass` filter and the fonts used by your captions. **Check the skipped count** and preview the output. The filter renders all events, including styles you did not select.
+
+### Try the offline browser demo
+
+Download [shortsguard-0.2.0.html](https://github.com/paikjiman/shortsguard/releases/download/v0.2.0/shortsguard-0.2.0.html) and open it in your browser. Alternatively, from the source checkout, run `node scripts/build-web.js` and open `dist/index.html` directly.
+
+Try the example or drop a portrait UTF-8 `.ass` file (up to 2 MiB, 200 dialogue styles and 10,000 selected events). The browser starts with **all dialogue styles** selected. Uncheck titles or graphics you want to leave alone. A partial check shows a warning; excluded events are not considered for collisions.
+
+Pick a caption or click a finding to compare its text and estimated anchors on the illustrated background. The background is not your video, and the browser does not render ASS fonts or effects. A blocked correction has no download. When a copy is available, its positions have been rechecked. No server, tracking or file uploads.
+
 ## Use your own captions
 
 ```sh
 node bin/shortsguard.js check first.ass second.ass --json
+node bin/shortsguard.js check captions.ass --all-styles --platform youtube-shorts
+node bin/shortsguard.js check input.ass --platform tiktok --right 12
+node bin/shortsguard.js check highlights.ass --min-ms 0
 node bin/shortsguard.js check input.ass --style Main --layer 3
 node bin/shortsguard.js fix input.ass --style Main --layer 3 --bottom 35 -o raised.ass
 ```
 
 | Option | Meaning |
 | --- | --- |
-| `--bottom 25` | Reserve the lower 25% of the script height. Accepts `0` to less than `100`. |
+| `--platform NAME` | Start from a layout preset. Defaults to `generic`. |
+| `--bottom PERCENT` | Override the bottom band as a percentage of script height. |
+| `--right PERCENT` | Override the full-height right rail as a percentage of script width. Zero disables the check. Both percentages accept `0` to less than `100`. |
 | `--style NAME` | Select an exact, case-sensitive style. Repeat to include multiple styles. Replaces the defaults. |
+| `--all-styles` | Include every dialogue style. Cannot be combined with `--style`. |
 | `--layer N` | Select only dialogue on this nonnegative layer. |
 | `--min-ms 300` | Flag events shorter than 300 ms. Set to `0` for intentional word-by-word highlighting. Invalid or backwards times still fail. |
 | `--json` | Print a `results` array with file names, counts, findings and proposed changes, not dialogue text. Redact paths and style names before sharing. |
 | `-o FILE`, `--out FILE` | Required for `fix`, which accepts one input at a time. `check` is always read-only. |
 
-By default the CLI checks `Default`, `Subtitle`, `Subtitles`, `Caption`, `Captions`, `CaptionFill`, `CaptionOutline` and `Speech` (case-insensitive). **Look at the skipped count.** Other styles may be titles or drawings. Select the relevant styles explicitly if your exporter uses different names. No matching dialogue is an error, not a pass.
+The CLI and JavaScript API default to `Default`, `Subtitle`, `Subtitles`, `Caption`, `Captions`, `CaptionFill`, `CaptionOutline` and `Speech` (case-insensitive). **An implicit style omission blocks a fix and returns CLI exit 1**, even when the selected captions are clean. Select names explicitly or use `--all-styles`. Deliberately excluded styles or layers still appear in the skipped count. No matching dialogue is an error, not a pass.
+
+### Layout presets
+
+| Starting preset | Bottom | Right |
+| --- | ---: | ---: |
+| `generic` | 25% | Off |
+| `youtube-shorts` | 25% | 14% |
+| `tiktok` | 28% | 16% |
+| `instagram-reels` | 30% | 12% |
+
+These are adjustable **project heuristics**, not official specifications or device measurements. The right check estimates the widest explicit line using character widths, font size, scale, spacing, alignment and horizontal margins or `\pos`. A possible rail overlap requires manual review and blocks the entire fix. Shorten the line, add a line break or move the anchor in your editor. ShortsGuard never changes X or text.
 
 ### Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | `0` | Selected events passed, or a verified output was written. |
-| `1` | Findings in `check`, or manual review required in `fix`. No partial corrections are written. |
+| `1` | Findings in `check`, implicit style omissions or a blocked `fix`. No partial corrections are written. |
 | `2` | Usage, input, selection or file error. For batch checks this takes precedence over `1`. |
+
+## JavaScript API
+
+Use an ES module in this checkout, or install the tagged package in another project with `npm install "github:paikjiman/shortsguard#v0.2.0"`. No registry release is required.
+
+```js
+import { readFile, writeFile } from 'node:fs/promises';
+import { inspect } from 'shortsguard';
+
+const source = await readFile('captions.ass', 'utf8');
+const { report, corrected } = inspect(source, {
+  platform: 'youtube-shorts',
+  styles: 'all',
+  autoFix: true
+});
+console.log(report.status, report.checked, report.skipped, report.findings);
+if (corrected !== null && report.findings.length) {
+  await writeFile('raised.ass', corrected, { flag: 'wx' });
+}
+```
+
+`inspect` takes **source text**, not a filename. `autoFix` defaults to `false`; `corrected` is `null` unless explicitly requested and verified. With `autoFix: true`, a clean file returns unchanged text. The report describes the original input. Its status is `clean`, `issues`, `partial` or `review`. Check `report.styles`, `report.skipped` and `report.incomplete` for coverage. Use `styles: ['Main', 'Speech']` to select names. The other options are `layer`, `minMs`, `bottom` and `right`. Invalid input or options throw. `presets` is also exported.
+
+## GitHub Action
+
+The read-only Node 24 action checks **all** dialogue styles. Add these steps to a job in your project's workflow. For reproducible builds, replace the release tag with the full SHA of the commit you reviewed.
+
+```yaml
+steps:
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    with:
+      persist-credentials: false
+  - uses: paikjiman/shortsguard@v0.2.0
+    id: captions
+    with:
+      input: 'subtitles/*.ass'
+      platform: youtube-shorts
+```
+
+`input` is one workspace-relative ASS path or glob with forward slashes. Use `*`, `?` or `**` without parent traversal. Optional inputs: `platform`, `bottom`, `right` and `min-ms`. No matches, malformed inputs, skipped dialogue or findings fail the step. It reports `files`, `checked` and `findings` as numeric outputs, logs line numbers and issue codes, and never rewrites the subtitles.
 
 ## What changes and what does not
 
@@ -61,7 +155,7 @@ By default the CLI checks `Default`, `Subtitle`, `Subtitles`, `Caption`, `Captio
 - Text, timestamps, X coordinates, unrelated events, line endings and the UTF-8 BOM are preserved. A second inspection must find no remaining issues and produce the same bytes.
 - Moving or clipped text, rotation, drawings, style resets, invalid durations, and placements with insufficient room require manual review. Simultaneous selected captions that would share a vertical band after different shifts also block the fix, even if horizontally separated.
 
-This is a **vertical estimate**, not a renderer. It cannot check the right-hand button rail, automatic wrapping, every override tag, actual font metrics, existing overlaps, unselected layers or objects in a video. It cannot edit burned-in text, SRT or WebVTT. Always preview your final render.
+This is a **layout estimate**, not a renderer. It cannot check automatic wrapping, every override tag, exact glyph metrics, existing overlaps, unselected layers or objects in a video. It cannot edit burned-in text, SRT or WebVTT. Always preview your final render.
 
 ## Verification
 
@@ -72,7 +166,7 @@ npm run test:render
 
 If PowerShell blocks `npm.ps1`, use `npm.cmd test` and `npm.cmd run test:render`. No execution-policy changes are needed.
 
-The first command runs the parser, layout and CLI tests. The optional second command needs FFmpeg with the `ass` filter and suitable Latin and Korean fonts. It renders the bundled example at 1080×1920 and 720×1280, compares visible pixels before and after, and checks that the middle cue is identical. It does not verify the glyphs themselves.
+The first command runs the available parser, layout, CLI, API, browser worker and action tests. The second command needs FFmpeg with the `ass` filter and suitable Latin and Korean fonts. It compares visible pixels at 1080×1920 and 720×1280, checks that the middle cue is unchanged and tests two right-edge positions at 1080×1920. It does not verify the glyphs themselves.
 
 To generate a fresh comparison image of the first cue, run `node scripts/render-check.js --preview demo.png` with a new `.png` path. Existing images are not overwritten.
 
@@ -80,4 +174,4 @@ See [Contributing](CONTRIBUTING.md) for how to report a misplaced caption with a
 
 ## License
 
-ShortsGuard is available under the [MIT License](LICENSE). Run it from a source checkout or a GitHub release archive. It is not published to npm.
+ShortsGuard is available under the [MIT License](LICENSE).

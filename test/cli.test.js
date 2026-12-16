@@ -64,3 +64,32 @@ test('invalid input, manual review or invalid options never create an output', c
   assert.equal(cli('fix', sample, '--layer', 'bad', '-o', output).status, 2);
   assert(!existsSync(output));
 });
+
+test('an implicit partial check exits 1 even without findings; explicit selection is respected', context => {
+  const { input, output } = workspace(context);
+  const mixed = text.replace('Style: Caption', text.match(/^Style: Caption.*$/m)[0].replace('Caption', 'Main') + '\nStyle: Caption')
+    .replace('02.00,Caption', '02.00,Main').replace('06.00,Caption', '06.00,Main');
+  writeFileSync(input, mixed);
+  const partial = cli('check', input, '--json');
+  assert.equal(partial.status, 1);
+  const { results: [result] } = JSON.parse(partial.stdout);
+  assert.equal(result.skipped, 2);
+  assert.equal(result.status, 'partial');
+  assert.equal(cli('fix', input, '-o', output).status, 1);
+  assert(!existsSync(output));
+  assert.equal(cli('check', input, '--style', 'Caption').status, 0);
+  assert.equal(cli('check', input, '--style', 'Caption', '--all-styles').status, 2);
+  assert.equal(cli('fix', input, '--platform', 'tiktok', '--all-styles', '-o', output).status, 0);
+  assert.equal(cli('check', output, '--platform', 'tiktok', '--all-styles').status, 0);
+});
+
+test('CLI cannot write a right-side overlap and rejects unknown presets', context => {
+  const { input, output } = workspace(context);
+  writeFileSync(input, text.replace('540,1650', '1000,1650'));
+  const blocked = cli('fix', input, '--platform', 'instagram-reels', '-o', output);
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stdout, /right-overlap/);
+  assert(!existsSync(output));
+  assert.equal(cli('check', input, '--platform', 'other').status, 2);
+  assert.equal(cli('check', input, '--right', '100').status, 2);
+});
