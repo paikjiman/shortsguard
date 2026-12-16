@@ -1,0 +1,33 @@
+{
+  "name": "shortsguard",
+  "version": "0.1.0",
+  "description": "Check and reposition ASS subtitles for vertical videos while preserving text and timing.",
+  "type": "module",
+  "bin": {
+    "shortsguard": "./bin/shortsguard.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:render": "node scripts/render-check.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "bin/shortsguard.js",
+    "src/ass.js",
+    "src/layout.js",
+    "examples/vertical.ass",
+    "examples/comparison.png",
+    "scripts/render-check.js",
+    "test/cli.test.js",
+    "test/layout.test.js",
+    "CONTRIBUTING.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/paikjiman/shortsguard.git"
+  },
+  "license": "MIT",
+  "private": true
+}
