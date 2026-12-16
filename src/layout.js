@@ -10,6 +10,8 @@ export const presets = Object.freeze({
   'instagram-reels': Object.freeze({ bottom: 30, right: 12 })
 });
 
+export const drawingAdvice = 'ASS vector drawing detected. Review the shape and captions together in a rendered preview.';
+
 function lineWidth(text, size, spacing, scale) {
   let width = 0;
   for (const glyph of text) {
@@ -46,9 +48,10 @@ function geometry(event, style, width, height) {
   const blocks = [...event.text.matchAll(/\{([^{}]*)\}/g)];
   const tags = blocks.map(block => block[1]).join(' ');
   const visible = event.text.replace(/\{[^{}]*\}/g, '');
+  if (/\\p\s*[+-]?0*[1-9]/i.test(tags)) throw Error(drawingAdvice);
   if (/[{}]/.test(visible) || event.effect || style.angle !== 0 ||
-      /\\(?:move|org|i?clip|fr|fa[xy]|r|a\s*[+-]?\d|pbo|p\s*[+-]?0*[1-9]|blur|be\d)/i.test(tags)) {
-    throw Error('Review legacy alignment, movement, clipping, drawing, rotation, effects or style resets manually.');
+      /\\(?:move|org|i?clip|fr|fa[xy]|r|a\s*[+-]?\d|pbo|blur|be\d)/i.test(tags)) {
+    throw Error('Review legacy alignment, movement, clipping, rotation, effects or style resets manually.');
   }
   const alignmentTags = [...tags.matchAll(/\\an([1-9])(?!\d)/g)];
   if (alignmentTags.length > 1 || alignmentTags.length !== (tags.match(/\\an/gi) ?? []).length ||

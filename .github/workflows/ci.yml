@@ -28,6 +28,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
+      - run: npm ci --ignore-scripts
       - run: npm test
       - name: Prepare a checked ASS file
         if: matrix.node == 24

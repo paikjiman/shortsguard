@@ -7,6 +7,10 @@ const help = `ShortsGuard • check portrait ASS captions before rendering
 
   shortsguard check FILE.ass [MORE.ass ...] [options]
   shortsguard fix FILE.ass -o NEW.ass [options]
+  shortsguard mcp --root ABSOLUTE_DIRECTORY [--allow-write]
+
+  --root DIRECTORY   Limit the local MCP server to a project folder
+  --allow-write      Offer confirmed .fixed.ass copies over MCP (default read-only)
 
   --platform NAME    generic, youtube-shorts, tiktok or instagram-reels
   --bottom PERCENT   Override the lower band (generic: 25)
@@ -75,7 +79,28 @@ async function runFile(file, settings, out) {
   return result;
 }
 
+async function version() {
+  const manifest = await readFile(new URL('../package.json', import.meta.url), 'utf8');
+  return JSON.parse(manifest).version;
+}
+
+async function runMcp() {
+  const { values } = parseArgs({
+    args: process.argv.slice(3),
+    options: {
+      root: { type: 'string', multiple: true },
+      'allow-write': { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' }
+    }
+  });
+  if (values.help) return console.log(help);
+  if (values.root?.length !== 1) throw Error('Use mcp --root ABSOLUTE_DIRECTORY [--allow-write].');
+  const { startMcp } = await import('../src/mcp.js');
+  await startMcp(values.root[0], values['allow-write'], await version());
+}
+
 async function main() {
+  if (process.argv[2] === 'mcp') return runMcp();
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
@@ -93,10 +118,7 @@ async function main() {
     }
   });
   if (values.help) return console.log(help);
-  if (values.version) {
-    const manifest = await readFile(new URL('../package.json', import.meta.url), 'utf8');
-    return console.log(JSON.parse(manifest).version);
-  }
+  if (values.version) return console.log(await version());
   const [command, ...files] = positionals;
   if (!['check', 'fix'].includes(command) || !files.length) {
     throw Error('Expected check or fix followed by an ASS file. See --help.');
@@ -133,7 +155,7 @@ async function main() {
 }
 
 main().catch(error => {
-  if (process.argv.includes('--json')) console.log(JSON.stringify({ error: error.message }));
+  if (process.argv[2] !== 'mcp' && process.argv.includes('--json')) console.log(JSON.stringify({ error: error.message }));
   else console.error(`shortsguard: ${error.message}`);
   process.exitCode = 2;
 });

@@ -5,9 +5,9 @@
 [![Latest release](https://img.shields.io/github/v/release/paikjiman/shortsguard)](https://github.com/paikjiman/shortsguard/releases/latest)
 [![MIT license](https://img.shields.io/badge/license-MIT-6552d5)](LICENSE)
 
-**Catch low captions before you render a vertical video.** ShortsGuard checks existing ASS subtitles for Shorts, Reels and TikTok workflows. It can move a static `\pos` or adjust an inherited bottom margin without changing text, timing or horizontal positions. No uploads, video decoding or runtime dependencies.
+**Catch low captions before you render a vertical video.** ShortsGuard checks existing ASS subtitles for Shorts, Reels and TikTok workflows. It can move a static `\pos` or adjust an inherited bottom margin without changing text, timing or horizontal positions. It runs locally without uploading subtitles or decoding video.
 
-[Open the browser checker](https://paikjiman.github.io/shortsguard/) · [Watch the demo](examples/demo.gif) · [Run the sample](#try-the-sample) · [CLI options](#use-your-own-captions) · [JavaScript](#javascript-api) · [GitHub Action](#github-action)
+[Open the browser checker](https://paikjiman.github.io/shortsguard/) · [Watch the demo](examples/demo.gif) · [Run the sample](#try-the-sample) · [Local MCP](MCP.md) · [CLI options](#use-your-own-captions) · [JavaScript](#javascript-api) · [GitHub Action](#github-action)
 
 **No installation needed:** open the checker and click **Try sample**. Two of the three captions sit too low. Download the corrected copy and check it again, or [run the checker offline](#try-the-offline-browser-demo).
 
@@ -21,11 +21,17 @@ npx shortsguard fix captions.ass --all-styles --platform youtube-shorts -o raise
 npx shortsguard check raised.ass --all-styles --platform youtube-shorts
 ```
 
-Run the commands separately. `check` returns `1` when it finds issues. `fix` writes a **new file** only if the whole selection passes reinspection. If a finding needs manual review, edit the flagged lines before retrying. To pin the CLI to this release, use `npx shortsguard@0.2.0`.
+Run the commands separately. `check` returns `1` when it finds issues. `fix` writes a **new file** only if the whole selection passes reinspection. If a finding needs manual review, edit the flagged lines before retrying. To pin this version, use `npx shortsguard@0.3.0`.
 
 ![Before and after: the first caption in the example moves above the lower quarter of the frame](examples/comparison.png)
 
 The image shows a crop of the same cue rendered twice. The shaded band is a configurable editing rule, **not** a guarantee about any particular app or phone.
+
+## Check from an AI editor
+
+Point Codex or Claude Code at a captions folder using the [local MCP server](MCP.md). Ask “Check `captions.ass` for YouTube Shorts. Show the affected times and suggested positions.”
+
+The server checks all styles and returns findings without dialogue text. The client can see the requested relative path and results. The default is read-only. An opt-in tool can ask for confirmation before creating a verified `captions.fixed.ass` alongside the original. [Set up a sample project](MCP.md#try-the-sample).
 
 ## Try the sample
 
@@ -59,7 +65,7 @@ This step needs an FFmpeg build with the `ass` filter and the fonts used by your
 
 ### Try the offline browser demo
 
-Download [shortsguard-0.2.0.html](https://github.com/paikjiman/shortsguard/releases/download/v0.2.0/shortsguard-0.2.0.html) and open it in your browser. Alternatively, from the source checkout, run `node scripts/build-web.js` and open `dist/index.html` directly.
+Download [shortsguard-0.3.0.html](https://github.com/paikjiman/shortsguard/releases/download/v0.3.0/shortsguard-0.3.0.html) and open it in your browser. Alternatively, from the source checkout, run `node scripts/build-web.js` and open `dist/index.html` directly.
 
 Try the example or drop a portrait UTF-8 `.ass` file (up to 2 MiB, 200 dialogue styles and 10,000 selected events). The browser starts with **all dialogue styles** selected. Uncheck titles or graphics you want to leave alone. A partial check shows a warning; excluded events are not considered for collisions.
 
@@ -140,7 +146,7 @@ steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
     with:
       persist-credentials: false
-  - uses: paikjiman/shortsguard@v0.2.0
+  - uses: paikjiman/shortsguard@v0.3.0
     id: captions
     with:
       input: 'subtitles/*.ass'
@@ -161,14 +167,17 @@ This is a **layout estimate**, not a renderer. It cannot check automatic wrappin
 
 ## Verification
 
+From a source checkout with Node.js 22 or newer, install the dependencies for the local MCP server and its integration tests.
+
 ```sh
+npm ci --ignore-scripts
 npm test
 npm run test:render
 ```
 
 If PowerShell blocks `npm.ps1`, use `npm.cmd test` and `npm.cmd run test:render`. No execution-policy changes are needed.
 
-The first command runs the available parser, layout, CLI, API, browser worker and action tests. The second command needs FFmpeg with the `ass` filter and suitable Latin and Korean fonts. It compares visible pixels at 1080×1920 and 720×1280, checks that the middle cue is unchanged and tests two right-edge positions at 1080×1920. It does not verify the glyphs themselves.
+`npm test` runs the parser, layout, CLI, API, browser worker, action and MCP tests. `npm run test:render` needs FFmpeg with the `ass` filter and suitable Latin and Korean fonts. It compares visible pixels at 1080×1920 and 720×1280, checks that the middle cue is unchanged and tests two right-edge positions at 1080×1920. It does not verify the glyphs themselves.
 
 To generate a fresh comparison image of the first cue, run `node scripts/render-check.js --preview demo.png` with a new `.png` path. Existing images are not overwritten.
 

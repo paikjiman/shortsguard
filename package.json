@@ -1,7 +1,7 @@
 {
   "name": "shortsguard",
-  "version": "0.2.0",
-  "description": "Check and fix ASS subtitle positions before rendering vertical videos with FFmpeg. Preserve text and timing.",
+  "version": "0.3.0",
+  "description": "Check ASS captions for vertical videos with a CLI, JavaScript API or local MCP server. Fix placement while preserving text and timing.",
   "keywords": [
     "ass-subtitles",
     "subtitles",
@@ -14,7 +14,9 @@
     "youtube-shorts",
     "instagram-reels",
     "tiktok",
-    "cli"
+    "cli",
+    "mcp",
+    "mcp-server"
   ],
   "homepage": "https://github.com/paikjiman/shortsguard#readme",
   "bugs": "https://github.com/paikjiman/shortsguard/issues",
@@ -30,11 +32,21 @@
   "engines": {
     "node": ">=22"
   },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0"
+  },
   "files": [
     "bin/shortsguard.js",
     "src/ass.js",
     "src/index.js",
     "src/layout.js",
+    "src/mcp.js",
+    "src/workspace.js",
+    "MCP.md",
     "examples/vertical.ass",
     "examples/comparison.png",
     "scripts/render-check.js",
