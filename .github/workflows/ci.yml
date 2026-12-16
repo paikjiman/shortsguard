@@ -40,7 +40,9 @@ jobs:
           platform: youtube-shorts
       - name: Compare rendered captions
         if: runner.os == 'Linux' && matrix.node == 24
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg fonts-liberation fonts-noto-cjk
+          ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=/dev/null)
+          sudo apt-get "${ubuntu_sources[@]}" update
+          sudo apt-get "${ubuntu_sources[@]}" install -y --no-install-recommends ffmpeg fonts-liberation fonts-noto-cjk
           npm run test:render
