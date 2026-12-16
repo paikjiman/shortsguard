@@ -1,6 +1,7 @@
 {
   "name": "shortsguard",
-  "version": "0.3.0",
+  "version": "0.3.1",
+  "mcpName": "io.github.paikjiman/shortsguard",
   "description": "Check ASS captions for vertical videos with a CLI, JavaScript API or local MCP server. Fix placement while preserving text and timing.",
   "keywords": [
     "ass-subtitles",
@@ -46,6 +47,7 @@
     "src/layout.js",
     "src/mcp.js",
     "src/workspace.js",
+    "server.json",
     "MCP.md",
     "examples/vertical.ass",
     "examples/comparison.png",

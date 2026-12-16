@@ -4,12 +4,22 @@ ShortsGuard can check a portrait ASS subtitle file from an AI editor before you 
 
 The MCP server is available starting with `shortsguard@0.3.0`. Use Node.js 22 or newer.
 
+## Registry setup
+
+1. Find [ShortsGuard in the official MCP Registry](https://registry.modelcontextprotocol.io/?q=shortsguard). Check that the server ID is `io.github.paikjiman/shortsguard`.
+2. In a client that supports registry configuration, set `--root` to the absolute path of a trusted folder containing your `.ass` files. For example, if your file is `D:\Video\Captions\draft.ass`, choose `D:\Video\Captions`.
+3. Ask your client to run `check_captions` on `draft.ass` with the `youtube-shorts` preset. Use the filename relative to the folder you chose.
+
+The [server manifest](server.json) starts the server in read-only mode and exposes only `check_captions`.
+
+If your client cannot prompt for a folder, follow the manual setup below. To create corrected copies, see [Create a corrected copy](#create-a-corrected-copy).
+
 ## Try the sample
 
 On Windows, open PowerShell in an empty folder and install the package locally. Then run the registration command for your client.
 
 ```powershell
-npm.cmd install --ignore-scripts --save-exact shortsguard@0.3.0
+npm.cmd install --ignore-scripts --save-exact shortsguard@0.3.1
 $server = (Resolve-Path .\node_modules\shortsguard\bin\shortsguard.js).Path
 $captions = (Resolve-Path .\node_modules\shortsguard\examples).Path
 ```
@@ -31,7 +41,7 @@ claude mcp get shortsguard
 On macOS or Linux, install the same package and choose either client.
 
 ```sh
-npm install --ignore-scripts --save-exact shortsguard@0.3.0
+npm install --ignore-scripts --save-exact shortsguard@0.3.1
 server="$PWD/node_modules/shortsguard/bin/shortsguard.js"
 captions="$PWD/node_modules/shortsguard/examples"
 ```

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.paikjiman/shortsguard",
+  "title": "ShortsGuard",
+  "description": "Check local ASS subtitles for placement and timing issues in YouTube Shorts, Reels and TikTok.",
+  "repository": {
+    "url": "https://github.com/paikjiman/shortsguard",
+    "source": "github"
+  },
+  "version": "0.3.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "shortsguard",
+      "version": "0.3.1",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp",
+          "isRequired": true
+        },
+        {
+          "type": "named",
+          "name": "--root",
+          "description": "Absolute path to an existing local folder containing your ASS subtitles.",
+          "format": "filepath",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}

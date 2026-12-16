@@ -21,7 +21,7 @@ npx shortsguard fix captions.ass --all-styles --platform youtube-shorts -o raise
 npx shortsguard check raised.ass --all-styles --platform youtube-shorts
 ```
 
-Run the commands separately. `check` returns `1` when it finds issues. `fix` writes a **new file** only if the whole selection passes reinspection. If a finding needs manual review, edit the flagged lines before retrying. To pin this version, use `npx shortsguard@0.3.0`.
+Run the commands separately. `check` returns `1` when it finds issues. `fix` writes a **new file** only if the whole selection passes reinspection. If a finding needs manual review, edit the flagged lines before retrying. To pin this version, use `npx shortsguard@0.3.1`.
 
 ![Before and after: the first caption in the example moves above the lower quarter of the frame](examples/comparison.png)
 
@@ -30,6 +30,8 @@ The image shows a crop of the same cue rendered twice. The shaded band is a conf
 ## Check from an AI editor
 
 Point Codex or Claude Code at a captions folder using the [local MCP server](MCP.md). Ask “Check `captions.ass` for YouTube Shorts. Show the affected times and suggested positions.”
+
+Find [ShortsGuard in the official MCP Registry](https://registry.modelcontextprotocol.io/?q=shortsguard) under `io.github.paikjiman/shortsguard`. Set `--root` to the absolute path of your captions folder. For clients without registry support, follow the [manual setup guide](MCP.md#try-the-sample).
 
 The server checks all styles and returns findings without dialogue text. The client can see the requested relative path and results. The default is read-only. An opt-in tool can ask for confirmation before creating a verified `captions.fixed.ass` alongside the original. [Set up a sample project](MCP.md#try-the-sample).
 
@@ -65,7 +67,7 @@ This step needs an FFmpeg build with the `ass` filter and the fonts used by your
 
 ### Try the offline browser demo
 
-Download [shortsguard-0.3.0.html](https://github.com/paikjiman/shortsguard/releases/download/v0.3.0/shortsguard-0.3.0.html) and open it in your browser. Alternatively, from the source checkout, run `node scripts/build-web.js` and open `dist/index.html` directly.
+Download [shortsguard-0.3.1.html](https://github.com/paikjiman/shortsguard/releases/download/v0.3.1/shortsguard-0.3.1.html) and open it in your browser. Alternatively, from the source checkout, run `node scripts/build-web.js` and open `dist/index.html` directly.
 
 Try the example or drop a portrait UTF-8 `.ass` file (up to 2 MiB, 200 dialogue styles and 10,000 selected events). The browser starts with **all dialogue styles** selected. Uncheck titles or graphics you want to leave alone. A partial check shows a warning; excluded events are not considered for collisions.
 
@@ -146,7 +148,7 @@ steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
     with:
       persist-credentials: false
-  - uses: paikjiman/shortsguard@v0.3.0
+  - uses: paikjiman/shortsguard@v0.3.1
     id: captions
     with:
       input: 'subtitles/*.ass'

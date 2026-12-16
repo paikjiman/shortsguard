@@ -9,6 +9,8 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 const bin = fileURLToPath(new URL('../bin/shortsguard.js', import.meta.url));
+const manifest = JSON.parse(await readFile(new URL('../server.json', import.meta.url), 'utf8'));
+const packageInfo = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const example = await readFile(new URL('../examples/vertical.ass', import.meta.url), 'utf8');
 const style = example.match(/^Style: Caption.*$/m)[0];
 const source = example.replace(style, `${style}\n${style.replace('Caption', 'PrivateStyleXYZ')}`)
@@ -22,6 +24,28 @@ const relativeFile = `${videoName}/captions.ass`;
 const timestamp = seconds => `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}.00`;
 const events = count => Array.from({ length: count }, (unused, index) => event
   .replace('0:00:00.00', timestamp(index * 2)).replace('0:00:02.00', timestamp(index * 2 + 2))).join('\n');
+
+test('registry metadata matches the npm package and requires a project folder', () => {
+  assert.equal(manifest.name, `io.github.paikjiman/${packageInfo.name}`);
+  assert.equal(manifest.name, packageInfo.mcpName);
+  assert.equal(manifest.version, packageInfo.version);
+  assert.equal(manifest.packages.length, 1);
+  const [entry] = manifest.packages;
+  assert.equal(entry.registryType, 'npm');
+  assert.equal(entry.identifier, packageInfo.name);
+  assert.equal(entry.version, packageInfo.version);
+  assert.equal(entry.runtimeHint, 'npx');
+  assert.equal(entry.transport.type, 'stdio');
+  assert.equal(entry.packageArguments.length, 2);
+  const [command, folder] = entry.packageArguments;
+  assert.deepEqual(command, { type: 'positional', value: 'mcp', isRequired: true });
+  assert.equal(folder.type, 'named');
+  assert.equal(folder.name, '--root');
+  assert.equal(folder.isRequired, true);
+  assert.equal(folder.format, 'filepath');
+  assert.equal(folder.value, undefined);
+  assert.equal(folder.default, undefined);
+});
 
 test('read-only MCP validates inputs and limits disclosure', async context => {
   const root = await mkdtemp(path.join(tmpdir(), 'shortsguard-mcp-'));
@@ -61,7 +85,9 @@ test('read-only MCP validates inputs and limits disclosure', async context => {
     assert.notEqual(startup.status, 0, JSON.stringify(rootArgs));
   }
   client = new Client({ name: 'test', version: '1.0.0' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [bin, 'mcp', '--root', root] }));
+  const [command, folder] = manifest.packages[0].packageArguments;
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [bin, command.value, folder.name, root] }));
+  assert.equal(client.getServerVersion().version, manifest.version);
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(tool => tool.name), ['check_captions']);
   assert.equal(tools[0].annotations?.readOnlyHint, true);
