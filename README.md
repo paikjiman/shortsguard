@@ -1,6 +1,7 @@
 # ShortsGuard
 
 [![CI](https://github.com/paikjiman/shortsguard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/paikjiman/shortsguard/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/shortsguard)](https://www.npmjs.com/package/shortsguard)
 [![Latest release](https://img.shields.io/github/v/release/paikjiman/shortsguard)](https://github.com/paikjiman/shortsguard/releases/latest)
 [![MIT license](https://img.shields.io/badge/license-MIT-6552d5)](LICENSE)
 
@@ -12,14 +13,15 @@
 
 ## Run without cloning
 
-With Node.js 22+, npm and Git, run the [GitHub release](https://github.com/paikjiman/shortsguard/releases/tag/v0.2.0) against a portrait `.ass` file. On Windows, use `npx.cmd` if PowerShell blocks `npx.ps1`.
+With Node.js 22+ and npm, run [ShortsGuard from npm](https://www.npmjs.com/package/shortsguard) in the folder containing your portrait `.ass` file. Replace `captions.ass` with your filename. On Windows, use `npx.cmd` if PowerShell blocks `npx.ps1`.
 
 ```sh
-npx "github:paikjiman/shortsguard#v0.2.0" check captions.ass --all-styles --platform youtube-shorts
-npx "github:paikjiman/shortsguard#v0.2.0" fix captions.ass --all-styles --platform youtube-shorts -o raised.ass
+npx shortsguard check captions.ass --all-styles --platform youtube-shorts
+npx shortsguard fix captions.ass --all-styles --platform youtube-shorts -o raised.ass
+npx shortsguard check raised.ass --all-styles --platform youtube-shorts
 ```
 
-`check` returns `1` when it finds issues. `fix` writes a **new file** only if the whole selection passes reinspection. For a manual finding, review the flagged lines instead. These commands use the GitHub tag, not the npm registry.
+Run the commands separately. `check` returns `1` when it finds issues. `fix` writes a **new file** only if the whole selection passes reinspection. If a finding needs manual review, edit the flagged lines before retrying. To pin the CLI to this release, use `npx shortsguard@0.2.0`.
 
 ![Before and after: the first caption in the example moves above the lower quarter of the frame](examples/comparison.png)
 
@@ -47,10 +49,10 @@ The first check deliberately exits with code `1`. It reports two placements to r
 
 ### Run before FFmpeg
 
-From the checkout, use `fix` as a gate before burning subtitles into a portrait video. In a POSIX shell or PowerShell 7+, `&&` skips the render if the correction fails. Use a fresh output path for each run.
+Run `fix` before burning subtitles into a portrait video. In a POSIX shell or PowerShell 7+, `&&` skips the render if the correction fails. Use a fresh output path for each run.
 
 ```sh
-node bin/shortsguard.js fix captions.ass -o raised.ass && ffmpeg -n -i input.mp4 -vf "ass=raised.ass" -c:a copy output.mp4
+npx shortsguard fix captions.ass -o raised.ass && ffmpeg -n -i input.mp4 -vf "ass=raised.ass" -c:a copy output.mp4
 ```
 
 This step needs an FFmpeg build with the `ass` filter and the fonts used by your captions. **Check the skipped count** and preview the output. The filter renders all events, including styles you did not select.
@@ -66,12 +68,12 @@ Pick a caption or click a finding to compare its text and estimated anchors on t
 ## Use your own captions
 
 ```sh
-node bin/shortsguard.js check first.ass second.ass --json
-node bin/shortsguard.js check captions.ass --all-styles --platform youtube-shorts
-node bin/shortsguard.js check input.ass --platform tiktok --right 12
-node bin/shortsguard.js check highlights.ass --min-ms 0
-node bin/shortsguard.js check input.ass --style Main --layer 3
-node bin/shortsguard.js fix input.ass --style Main --layer 3 --bottom 35 -o raised.ass
+npx shortsguard check first.ass second.ass --json
+npx shortsguard check captions.ass --all-styles --platform youtube-shorts
+npx shortsguard check input.ass --platform tiktok --right 12
+npx shortsguard check highlights.ass --min-ms 0
+npx shortsguard check input.ass --style Main --layer 3
+npx shortsguard fix input.ass --style Main --layer 3 --bottom 35 -o raised.ass
 ```
 
 | Option | Meaning |
@@ -109,7 +111,7 @@ These are adjustable **project heuristics**, not official specifications or devi
 
 ## JavaScript API
 
-Use an ES module in this checkout, or install the tagged package in another project with `npm install "github:paikjiman/shortsguard#v0.2.0"`. No registry release is required.
+Run `npm install shortsguard` in your project, then import `inspect` from an ES module.
 
 ```js
 import { readFile, writeFile } from 'node:fs/promises';
